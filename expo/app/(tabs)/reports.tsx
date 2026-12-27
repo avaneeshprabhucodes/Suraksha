@@ -6,7 +6,8 @@ import { FlatList, Pressable, Text, View } from "react-native";
 import { TileMap } from "@/components/TileMap";
 import { call } from "@/lib/api";
 import { timeAgo, useTabScreenStyle } from "@/lib/screen";
-import { type ReportCategory, useStore } from "@/lib/store";
+import { type Report, type ReportCategory, reportCategories, useStore } from "@/lib/store";
+import { expoSupabaseAdapter } from "@/lib/supabase/adapter";
 import { symbolProps } from "@/lib/symbols";
 import { useThemeColors } from "@/lib/theme";
 
@@ -23,16 +24,43 @@ export default function ReportsScreen() {
   const pad = useTabScreenStyle();
   const store = useStore();
   const [spots, setSpots] = useState<{ lat: number; lon: number; weight: number }[]>([]);
+  const [remoteReports, setRemoteReports] = useState<Report[]>([]);
   useEffect(() => {
     call("/heatmap", undefined, "GET").then(setSpots).catch(() => {});
   }, []);
+  useEffect(() => {
+    if (!expoSupabaseAdapter.isEnabled()) return;
+    let active = true;
+    (async () => {
+      const sess = await expoSupabaseAdapter.auth.getSession();
+      if (!active || !sess.enabled || !sess.data) return;
+      const res = await expoSupabaseAdapter.reports.listVisible();
+      if (!active || !res.enabled) return;
+      setRemoteReports(
+        res.data.map((r) => ({
+          id: r.id,
+          category: reportCategories.includes(r.category as ReportCategory) ? (r.category as ReportCategory) : "Other",
+          place: r.place,
+          note: r.note,
+          at: new Date(r.created_at).getTime(),
+        })),
+      );
+    })().catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+  const reports = [
+    ...remoteReports,
+    ...store.reports.filter((local) => !remoteReports.some((r) => r.place === local.place && r.category === local.category)),
+  ];
   const hasExamples = store.reports.some((r) => r.example);
 
   return (
     <FlatList
       className="flex-1 bg-background"
       contentContainerStyle={pad}
-      data={store.reports}
+      data={reports}
       keyExtractor={(x) => x.id}
       ListHeaderComponent={
         <View className="pb-margin">

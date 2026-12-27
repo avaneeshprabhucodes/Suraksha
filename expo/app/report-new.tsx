@@ -8,6 +8,7 @@ import { useToast } from "@/components/ui/Toast";
 import { call, serverUrl } from "@/lib/api";
 import { currentFix } from "@/lib/location";
 import { type ReportCategory, reportCategories, useStore } from "@/lib/store";
+import { expoSupabaseAdapter } from "@/lib/supabase/adapter";
 
 export default function NewReport() {
   const store = useStore();
@@ -21,18 +22,38 @@ export default function NewReport() {
   const save = async () => {
     setTried(true);
     if (!placeOk) return;
+    const cleanPlace = place.trim().slice(0, 120);
+    const cleanNote = note.trim().slice(0, 500);
     if (serverUrl) {
       // The shared report is pinned to where you are now.
       try {
         const here = await currentFix();
         if (!here) throw new Error("Turn on location to share this report");
-        await call("/reports", { category, lat: here.lat, lon: here.lon, note: note.trim().slice(0, 500) });
+        await call("/reports", { category, lat: here.lat, lon: here.lon, note: cleanNote });
         toast.show({ message: "Sent for review" });
       } catch (e) {
         return toast.show({ message: (e as Error).message });
       }
     }
-    store.addReport({ category, place: place.trim().slice(0, 120), note: note.trim().slice(0, 500) });
+    if (expoSupabaseAdapter.isEnabled()) {
+      try {
+        const sess = await expoSupabaseAdapter.auth.getSession();
+        if (sess.enabled && sess.data) {
+          const here = await currentFix().catch(() => null);
+          await expoSupabaseAdapter.reports.create({
+            user_id: sess.data.user.id,
+            category,
+            place: cleanPlace,
+            note: cleanNote,
+            lat: here?.lat ?? null,
+            lon: here?.lon ?? null,
+          });
+        }
+      } catch (e) {
+        toast.show({ message: (e as Error).message });
+      }
+    }
+    store.addReport({ category, place: cleanPlace, note: cleanNote });
     router.back();
   };
 

@@ -1,10 +1,12 @@
 import { router } from "expo-router";
 import { SymbolView } from "expo-symbols";
+import { useEffect } from "react";
 import { FlatList, Linking, Pressable, Text, View } from "react-native";
 
 import { useToast } from "@/components/ui/Toast";
 import { cleanPhone, useTabScreenStyle } from "@/lib/screen";
 import { type Contact, MAX_CONTACTS, useStore } from "@/lib/store";
+import { expoSupabaseAdapter } from "@/lib/supabase/adapter";
 import { symbolProps } from "@/lib/symbols";
 import { useThemeColors } from "@/lib/theme";
 
@@ -15,9 +17,56 @@ export default function CircleScreen() {
   const toast = useToast();
   const full = store.contacts.length >= MAX_CONTACTS;
 
+  useEffect(() => {
+    if (!expoSupabaseAdapter.isEnabled()) return;
+    let active = true;
+    (async () => {
+      const sess = await expoSupabaseAdapter.auth.getSession();
+      if (!active || !sess.enabled || !sess.data) return;
+      const res = await expoSupabaseAdapter.contacts.list();
+      if (!active || !res.enabled) return;
+      for (const remote of res.data) {
+        if (!store.contacts.some((local) => local.phone === remote.phone)) {
+          store.addContact({ name: remote.name, phone: remote.phone });
+        }
+      }
+    })().catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [store.loaded]);
+
   const remove = (contact: Contact) => {
     store.removeContact(contact.id);
-    toast.show({ message: `${contact.name} removed`, action: { label: "Undo", onPress: () => store.addContact({ name: contact.name, phone: contact.phone }) } });
+    if (expoSupabaseAdapter.isEnabled()) {
+      expoSupabaseAdapter.auth
+        .getSession()
+        .then((sess) => {
+          if (sess.enabled && sess.data) {
+            return expoSupabaseAdapter.contacts.removeByPhone(sess.data.user.id, contact.phone);
+          }
+        })
+        .catch(() => {});
+    }
+    toast.show({
+      message: `${contact.name} removed`,
+      action: {
+        label: "Undo",
+        onPress: () => {
+          store.addContact({ name: contact.name, phone: contact.phone });
+          if (expoSupabaseAdapter.isEnabled()) {
+            expoSupabaseAdapter.auth
+              .getSession()
+              .then((sess) => {
+                if (sess.enabled && sess.data) {
+                  return expoSupabaseAdapter.contacts.add({ user_id: sess.data.user.id, name: contact.name, phone: contact.phone });
+                }
+              })
+              .catch(() => {});
+          }
+        },
+      },
+    });
   };
 
   return (

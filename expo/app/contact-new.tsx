@@ -3,11 +3,14 @@ import { useState } from "react";
 
 import { Field, Sheet } from "@/components/Sheet";
 import { Input } from "@/components/ui/Input";
+import { useToast } from "@/components/ui/Toast";
 import { cleanPhone } from "@/lib/screen";
 import { useStore } from "@/lib/store";
+import { expoSupabaseAdapter } from "@/lib/supabase/adapter";
 
 export default function NewContact() {
   const store = useStore();
+  const toast = useToast();
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [tried, setTried] = useState(false);
@@ -15,10 +18,22 @@ export default function NewContact() {
   const phoneOk = digits.length >= 7 && digits.length <= 15;
   const nameOk = name.trim().length > 0;
 
-  const save = () => {
+  const save = async () => {
     setTried(true);
     if (!nameOk || !phoneOk) return;
-    store.addContact({ name: name.trim().slice(0, 60), phone: phone.trim().slice(0, 20) });
+    const cleanName = name.trim().slice(0, 60);
+    const cleanNum = phone.trim().slice(0, 20);
+    store.addContact({ name: cleanName, phone: cleanNum });
+    if (expoSupabaseAdapter.isEnabled()) {
+      try {
+        const sess = await expoSupabaseAdapter.auth.getSession();
+        if (sess.enabled && sess.data) {
+          await expoSupabaseAdapter.contacts.add({ user_id: sess.data.user.id, name: cleanName, phone: cleanNum });
+        }
+      } catch (e) {
+        toast.show({ message: (e as Error).message });
+      }
+    }
     router.back();
   };
 

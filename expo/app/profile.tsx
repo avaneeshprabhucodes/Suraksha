@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from "react-native";
 
 import { ServerSettings } from "@/components/ServerSettings";
+import { SupabaseAccountSection } from "@/components/SupabaseAccountSection";
 import { Toggle } from "@/components/native";
 import { Input } from "@/components/ui/Input";
 import { useToast } from "@/components/ui/Toast";
@@ -105,6 +106,7 @@ export default function ProfileScreen() {
           </Pressable>
         ) : null}
 
+        <SupabaseAccountSection />
         <ServerSettings />
         <Pressable accessibilityRole="button" onPress={() => router.push("/safety")} className="mt-group min-h-[52px] items-center justify-center rounded-control bg-secondary">
           <Text className="text-[17px] font-semibold text-foreground">Safety and privacy settings</Text>
