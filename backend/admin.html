@@ -1,0 +1,13 @@
+<!doctype html><meta name=viewport content="width=device-width,initial-scale=1"><title>Suraksha admin</title>
+<style>body{font:15px sans-serif;max-width:760px;margin:auto;padding:16px}li{margin:8px 0}button{margin-left:6px}</style>
+<h1>Moderation</h1><input id=key type=password placeholder="Admin key"><button onclick=load()>Load</button><ul id=list></ul><h2>Analytics</h2><div id=stats></div>
+<script>
+const api=(p,m)=>fetch(p,{method:m||'GET',headers:{'x-admin-key':key.value}}).then(r=>{if(!r.ok)throw alert('Refused ('+r.status+')');return r.json()})
+const el=(t,text,parent)=>{const e=document.createElement(t);e.textContent=text;parent.append(e);return e}
+async function load(){list.textContent='';stats.textContent=''
+for(const r of await api('/admin/reports')){const li=el('li',`#${r.id} ${r.category} ×${r.count} (${r.lat}, ${r.lon}) ${r.note} `,list)
+for(const s of['approved','rejected'])el('button',s.slice(0,-1),li).onclick=()=>api(`/admin/reports/${r.id}/${s}`,'POST').then(load)
+el('button','merge into…',li).onclick=()=>{const k=parseInt(prompt('Keep which report number?'));if(k)api(`/admin/merge/${k}/${r.id}`,'POST').then(load)}}
+for(const[name,data]of Object.entries(await api('/admin/stats'))){el('h3',name.replaceAll('_',' '),stats);const max=Math.max(1,...Object.values(data))
+for(const[k,v]of Object.entries(data)){const row=el('div',`${k}: ${v}`,stats);row.style.borderBottom='6px solid #e0242b';row.style.width=Math.max(15,v/max*100)+'%'}}}
+</script>

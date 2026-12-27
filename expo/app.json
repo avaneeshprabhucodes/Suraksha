@@ -1,0 +1,45 @@
+{
+  "expo": {
+    "name": "Suraksha",
+    "slug": "pfedf75869a1c4edf90471204468dd335",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "scheme": "pfedf75869a1c4edf90471204468dd335",
+    "platforms": [
+      "ios",
+      "android",
+      "web"
+    ],
+    "ios": {
+      "supportsTablet": false,
+      "requireFullScreen": true,
+      "bundleIdentifier": "app.pfedf75869a1c4edf90471204468dd335"
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single"
+    },
+    "plugins": [
+      "./plugins/lovable-android-min-sdk",
+      "expo-router",
+      "expo-asset",
+      "expo-status-bar",
+      "expo-web-browser",
+      "expo-image",
+      "expo-font",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Suraksha uses your location to share where you are with your trusted contacts during an SOS."
+        }
+      ],
+      "expo-local-authentication",
+      "expo-notifications"
+    ],
+    "android": {
+      "package": "app.pfedf75869a1c4edf90471204468dd335"
+    }
+  }
+}

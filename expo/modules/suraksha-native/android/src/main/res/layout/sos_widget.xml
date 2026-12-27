@@ -1,0 +1,3 @@
+<TextView xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/sos" android:layout_width="match_parent"
+  android:layout_height="match_parent" android:gravity="center" android:background="#E0242B" android:textColor="#FFFFFF"
+  android:textSize="24sp" android:textStyle="bold" android:text="SOS"/>

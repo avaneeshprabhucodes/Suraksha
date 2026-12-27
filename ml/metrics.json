@@ -1,0 +1,11 @@
+{
+  "labelled_segments": 6811,
+  "all_segments": 307604,
+  "lit_share": 0.938,
+  "accuracy": 0.718,
+  "always_say_lit_accuracy": 0.938,
+  "balanced_accuracy": 0.659,
+  "roc_auc": 0.746,
+  "unlit_recall": 0.592,
+  "lit_recall": 0.726
+}
