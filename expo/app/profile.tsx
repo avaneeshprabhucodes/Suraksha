@@ -41,7 +41,11 @@ export default function ProfileScreen() {
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"}>
       <ScrollView className="flex-1 bg-background" contentContainerStyle={pad} keyboardShouldPersistTaps="handled">
-        <Pressable accessibilityRole="button" onPress={() => router.back()} className="min-h-[44px] justify-center self-start active:opacity-60">
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))}
+          className="min-h-[44px] justify-center self-start active:opacity-60"
+        >
           <Text className="text-[17px] text-primary">‹ Back</Text>
         </Pressable>
         <Text className="text-[34px] font-bold text-foreground" style={{ lineHeight: 40 }}>
